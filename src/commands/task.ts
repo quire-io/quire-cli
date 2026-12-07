@@ -691,12 +691,15 @@ export function registerTaskCommand(program: Command): void {
     .description("Attach a file to a task. <file> = path on disk, or '-' to read bytes from stdin (then --filename is required).")
     .option("--filename <name>", "Server-side filename (defaults to the basename of <file>; required when <file> = '-')")
     .option("--content-type <mime>", "Content-Type header (defaults to extension-based guess; falls back to application/octet-stream)")
-    .action(async (id: string, file: string, cmdOpts: { filename?: string; contentType?: string }) => {
+    .option("--field <name>", "Upload into this File custom field of the task, by its name, instead of the task's attachments. The file is added to those the field holds.")
+    .action(async (id: string, file: string, cmdOpts: { filename?: string; contentType?: string; field?: string }) => {
       const root = program.opts<GlobalOpts>();
       const client = createQuireClient({ profile: root.profile });
       const oid = await resolveTaskOid(client, id);
       const input = await resolveAttachInput(file, cmdOpts);
-      const a = await client.attachTaskFile(oid, input.filename, input.bytes, input.contentType);
+      const a = await client.attachTaskFile(oid, input.filename, input.bytes, input.contentType, {
+        field: cmdOpts.field,
+      });
       renderObject(a, root, { fields: ATTACHMENT_FIELDS, toId: (a) => a.url });
     });
 

@@ -5,7 +5,7 @@
 Every runnable `quire` command, with its flags. Generated from the commander tree in
 [`src/program.ts`](src/program.ts), so it cannot drift from what the CLI actually registers.
 
-Generated from 122 commands across 22 groups, with 387 flags.
+Generated from 122 commands across 22 groups, with 388 flags.
 
 Global flags apply to every command and are listed once at the end.
 
@@ -438,6 +438,7 @@ Attach a file to a task. <file> = path on disk, or '-' to read bytes from stdin 
 |---|---|
 | `--filename <name>` | Server-side filename (defaults to the basename of <file>; required when <file> = '-') |
 | `--content-type <mime>` | Content-Type header (defaults to extension-based guess; falls back to application/octet-stream) |
+| `--field <name>` | Upload into this File custom field of the task, by its name, instead of the task's attachments. The file is added to those the field holds. |
 
 ### `quire task bulk-create <project>`
 

@@ -60,6 +60,7 @@ describe("attach commands", () => {
       "report.pdf",
       expect.any(Buffer),
       "application/pdf",
+      { field: undefined },
     );
   });
 
@@ -94,6 +95,26 @@ describe("attach commands", () => {
       "renamed.csv",
       expect.any(Buffer),
       "text/csv",
+      { field: undefined },
+    );
+  });
+
+  it("`task attach --field` uploads into that File custom field", async () => {
+    const file = join(dir, "contract.pdf");
+    writeFileSync(file, "x");
+    captureStdout();
+    const program = makeRootProgram();
+    registerTaskCommand(program);
+    await program.parseAsync([
+      "node", "test", "task", "attach", "alpha/#42", file,
+      "--field", "Signed Contracts",
+    ]);
+    expect(attachTaskFile).toHaveBeenCalledWith(
+      "task-oid",
+      "contract.pdf",
+      expect.any(Buffer),
+      "application/pdf",
+      { field: "Signed Contracts" },
     );
   });
 });
