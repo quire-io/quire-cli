@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.8 — 2026-12-07
+
+Follows the Dec 4 2026 server release through `@quire-io/api-client` 1.2.9.
+
+- **`task attach --field <name>`** uploads the file into one of the task's File custom fields, by its name, instead of the task's attachments. The file is added to those the field already holds. A field that isn't a File field you can edit, or no such field, is rejected with 400, naming the field.
+- Bumps `@quire-io/api-client` to `^1.2.9`.
+
 ## 1.1.7 — 2026-11-26
 
 Follows the Nov 6, Nov 13, Nov 18 and Nov 24 2026 server releases through `@quire-io/api-client` 1.2.8.
