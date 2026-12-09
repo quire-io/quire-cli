@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.9 — 2026-12-09
+
+Follows the Dec 9 2026 server release through `@quire-io/api-client` 1.2.10.
+
+- **`quire download <url>`** downloads a file stored in Quire with your login: an attachment of a task, a comment or a project, or a file in a File custom field. `<url>` is the file's `url`, as `task get --json` and `comment get --json` show it (`https://quire.io/att/...`). The file is saved under its own name in the current directory, and a file of that name already there is left alone, with an error; `--output <file>` writes to that path instead, overwriting it, and `--output -` writes the bytes to stdout. `--json` prints `{ path, name, contentType, length }`, `--quiet` the path. A url of a file from an external storage, such as Google Drive, is rejected without a request; a wrong url is 404.
+- Bumps `@quire-io/api-client` to `^1.2.10`.
+
 ## 1.1.8 — 2026-12-07
 
 Follows the Dec 4 2026 server release through `@quire-io/api-client` 1.2.9.
