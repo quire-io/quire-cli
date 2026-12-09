@@ -14,6 +14,7 @@ import { registerColorsCommand } from "./commands/colors.js";
 import { registerCommentCommand } from "./commands/comment.js";
 import { registerDashboardCommand } from "./commands/dashboard.js";
 import { registerDocCommand } from "./commands/doc.js";
+import { registerDownloadCommand } from "./commands/download.js";
 import { registerInsightCommand } from "./commands/insight.js";
 import { registerLoginCommand } from "./commands/login.js";
 import { registerLogoutCommand } from "./commands/logout.js";
@@ -71,6 +72,7 @@ export function buildProgram(): Command {
   registerDashboardCommand(program);
   registerReminderCommand(program);
   registerResolveCommand(program);
+  registerDownloadCommand(program);
   registerColorsCommand(program);
   registerNotifyCommand(program);
   registerUndoCommand(program);
@@ -238,6 +240,10 @@ Generic undo:
 
 URL resolver:
   quire resolve <url>          Paste any Quire URL, get the typed resource back
+
+Files:
+  quire download <url>         Download an attachment, or a file in a File field, by its url ('task get --json' shows it)
+                               Saved under its own name here unless --output <file> ('-' = stdout)
 
 Notifications:
   quire notify --message ...   Send an in-app notification to yourself ('-' / '@file' for stdin / file)

@@ -5,7 +5,7 @@
 Every runnable `quire` command, with its flags. Generated from the commander tree in
 [`src/program.ts`](src/program.ts), so it cannot drift from what the CLI actually registers.
 
-Generated from 122 commands across 22 groups, with 388 flags.
+Generated from 123 commands across 23 groups, with 389 flags.
 
 Global flags apply to every command and are listed once at the end.
 
@@ -30,6 +30,7 @@ Global flags apply to every command and are listed once at the end.
 - [`quire dashboard`](#quire-dashboard)
 - [`quire reminder`](#quire-reminder)
 - [`quire resolve`](#quire-resolve)
+- [`quire download`](#quire-download)
 - [`quire colors`](#quire-colors)
 - [`quire notify`](#quire-notify)
 - [`quire undo`](#quire-undo)
@@ -1128,6 +1129,16 @@ Delete a reminder permanently. Prompts unless --yes.
 ### `quire resolve <url>`
 
 Resolve a Quire URL into the typed resource (organization / project / task / chat / document / user).
+
+## quire download
+
+### `quire download <url>`
+
+Download a file stored in Quire: an attachment of a task, comment or project, or a file in a File field. <url> = the file's url, as 'task get --json' shows it. Saved under its own name in the current directory unless --output is set.
+
+| Flag | Description |
+|---|---|
+| `--output <file>` | Write to this path instead (overwrites it); '-' writes the bytes to stdout |
 
 ## quire colors
 
