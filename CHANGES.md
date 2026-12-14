@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.10 — 2026-12-14
+
+A fix through `@quire-io/api-client` 1.2.11 (zkoss/boeneo#26416).
+
+- **A failed token refresh no longer logs you out unless Quire says your login is gone.** The CLI deleted your saved credentials on any 4xx from Quire's token endpoint: the HTML 403 of a blocked IP, a 429, or Quire's `server_error`, which it sends as 400. You then had to run `quire login` again. Now only `invalid_grant` (the refresh token was revoked or no longer exists) deletes them. Any other refresh failure exits with the API error (`Quire token refresh failed: 403`) and keeps your credentials, so the next command tries again.
+- Bumps `@quire-io/api-client` to `^1.2.11`.
+
 ## 1.1.9 — 2026-12-09
 
 Follows the Dec 9 2026 server release through `@quire-io/api-client` 1.2.10.
