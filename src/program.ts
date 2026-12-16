@@ -82,7 +82,7 @@ export function buildProgram(): Command {
     `
 Auth:
   quire login                  Sign in via OAuth (loopback + PKCE)
-  quire logout                 Remove local credentials (server-side token stays valid; revoke at quire.io/apps)
+  quire logout                 Revoke this computer's token and remove local credentials
   quire whoami                 Show the signed-in user
   quire user get <oid>         Show one user by OID
 

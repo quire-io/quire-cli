@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Follows the Dec 16 2026 server release through `@quire-io/api-client` 1.2.12.
+
+- **`quire logout` revokes its access token on the Quire server**, so the token on this computer stops working at once, then removes the credentials file as before. It no longer warns that the token stays valid. Quire CLI stays listed at <https://quire.io/apps>, and signed in on your other computers; removing it there signs them all out.
+    - The revoke is best effort. On a network error, no reply within 10 s, or any answer but 200 (a Quire without the endpoint answers 404), the file is still removed, and a warning says the token couldn't be revoked and that removing Quire CLI at <https://quire.io/apps> revokes it. `--verbose` logs why it failed. `--quiet` prints nothing, as before.
+    - `quire logout` with no credentials sends no request.
+- Bumps `@quire-io/api-client` to `^1.2.12`.
+
 ## 1.1.10 — 2026-12-14
 
 A fix through `@quire-io/api-client` 1.2.11 (zkoss/boeneo#26416).

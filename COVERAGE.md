@@ -47,7 +47,7 @@ Sign in to Quire via OAuth (loopback redirect + PKCE).
 
 ### `quire logout`
 
-Delete the local credentials file. Note: this does not revoke the token server-side — to fully revoke, remove the app at https://quire.io/apps.
+Revoke this computer's access token on the Quire server and delete the local credentials file. Quire CLI stays listed at https://quire.io/apps, and signed in on your other computers; removing it there signs them all out.
 
 ## quire whoami
 

@@ -91,13 +91,15 @@ Check your installed version with `quire --version` and compare against the [Rel
 
 ## Signing out
 
-`quire logout` removes the local credentials file. It does **not** revoke
-the OAuth refresh token on the Quire server — the public-PKCE flow gives
-the CLI no way to authenticate a revoke call.
+`quire logout` revokes this computer's access token on the Quire server, so
+it stops working at once, and removes the local credentials file. If the
+revoke fails (no network, no reply within 10 seconds, or an error from
+Quire), the file is still removed, and `logout` warns that the token may
+still work; `--verbose` shows why.
 
-If you're signing out because the device is lost or compromised, also visit
-<https://quire.io/apps> and remove the Quire CLI app to invalidate the
-refresh token server-side.
+Quire CLI stays listed in your apps at <https://quire.io/apps>, and stays
+signed in on your other computers. To sign out all of them, say because a
+device is lost or compromised, remove Quire CLI there.
 
 ## Related
 
