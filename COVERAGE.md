@@ -5,7 +5,7 @@
 Every runnable `quire` command, with its flags. Generated from the commander tree in
 [`src/program.ts`](src/program.ts), so it cannot drift from what the CLI actually registers.
 
-Generated from 123 commands across 23 groups, with 389 flags.
+Generated from 123 commands across 23 groups, with 404 flags.
 
 Global flags apply to every command and are listed once at the end.
 
@@ -264,9 +264,9 @@ Render the recursive subtree under a task.
 |---|---|
 | `--depth <n>` | Tree depth; positive integer (default 3) or 'full'. |
 
-### `quire task search <query>`
+### `quire task search [query]`
 
-Search tasks by text. Scope with --project, --org, or --folder (one is required).
+Search tasks by text and filters, subtasks included. Scope with --project, --org, or --folder (one is required). [query] may be left out when a filter is given: `task search --project <p> --status completed --toggled thisWeek`.
 
 | Flag | Description |
 |---|---|
@@ -277,9 +277,16 @@ Search tasks by text. Scope with --project, --org, or --folder (one is required)
 | `--assignee <user>` | Filter by assignee (OID, id, or email). |
 | `--follower <user>` | Filter by follower (OID, id, or email). |
 | `--tag <tag>` | Filter by tag. |
-| `--status <status>` | Filter: 'active' / 'completed' / numeric 0-100. |
+| `--status <status>` | Filter: 'active', 'completed', or one status value 0-100. 'completed' and 100 include custom completed statuses. |
 | `--priority <priority>` | Filter: low / medium / high / urgent or -1 / 0 / 1 / 2. |
 | `--source-ref <key>` | Only tasks whose source ref has this key, such as an app's name. |
+| `--created <when>` | Filter by when the task was created: a date filter such as thisWeek or last7d. |
+| `--edited <when>` | Filter by when the task was last edited: a date filter such as thisWeek or last7d. |
+| `--toggled <when>` | Filter by when the task's status last changed, such as when it was completed: a date filter such as thisWeek or last7d. |
+| `--start <when>` | Filter by the task's start date: a date filter such as thisWeek or last7d. |
+| `--due <when>` | Filter by the task's due date: a date filter such as thisWeek or last7d. |
+| `--archived <when>` | Filter by when the task was archived: a date filter such as thisWeek or last7d. |
+| `--unarchived <when>` | Filter by when the task is scheduled to show again: a date filter such as thisWeek or last7d. |
 | `--limit <n>` | Page size. |
 
 ### `quire task subtasks <id>`
@@ -587,6 +594,14 @@ List tasks assigned to me. Scope with --project, --inbox, --org, or --all-orgs.
 | `--org <id>` | Restrict to one organization. |
 | `--all-orgs` | Fan out across every organization you belong to (includes Inbox; pass --skip-inbox to exclude). |
 | `--skip-inbox` | With --all-orgs, exclude the private Inbox from the fan-out. |
+| `--status <status>` | Filter: 'active', 'completed', or one status value 0-100. 'completed' and 100 include custom completed statuses. |
+| `--created <when>` | Filter by when the task was created: a date filter such as thisWeek or last7d. |
+| `--edited <when>` | Filter by when the task was last edited: a date filter such as thisWeek or last7d. |
+| `--toggled <when>` | Filter by when the task's status last changed, such as when it was completed: a date filter such as thisWeek or last7d. |
+| `--start <when>` | Filter by the task's start date: a date filter such as thisWeek or last7d. |
+| `--due <when>` | Filter by the task's due date: a date filter such as thisWeek or last7d. |
+| `--archived <when>` | Filter by when the task was archived: a date filter such as thisWeek or last7d. |
+| `--unarchived <when>` | Filter by when the task is scheduled to show again: a date filter such as thisWeek or last7d. |
 | `--limit <n>` | Page size (positive integer or 'no' for unlimited). |
 
 ## quire tag

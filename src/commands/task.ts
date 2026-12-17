@@ -16,6 +16,8 @@ import { withCreator, withCreatorInItems } from "../util/followers.js";
 import { parsePeekaboo, parsePeekabooDays, parsePeekabooReshowAt } from "../util/peekaboo.js";
 import { parseRecurrence } from "../util/recurrence.js";
 import type { RecurrenceFlags } from "../util/recurrence.js";
+import { addDateFilterOptions, dateFilterParams, parseStatus, STATUS_HELP } from "../util/search-filters.js";
+import type { DateFilterFlags } from "../util/search-filters.js";
 import { resolveSourceRef } from "../util/source-ref.js";
 import { resolveTaskOid } from "../util/task-id.js";
 import { resolveTextInput } from "../util/text-input.js";
@@ -122,7 +124,7 @@ interface TreeOpts {
   depth: string;
 }
 
-interface SearchOpts {
+interface SearchOpts extends DateFilterFlags {
   project?: string;
   org?: string;
   folder?: string;
@@ -146,20 +148,6 @@ function parseLimit(input: string | undefined): number | "no" | undefined {
   return n;
 }
 
-// `task list` / `task subtasks --status`: filtered server-side before paging,
-// so a page still holds `--limit` tasks while that many match.
-const LIST_STATUS_HELP = "Filter: 'active', 'completed', or one status value 0-100.";
-
-function parseListStatus(input: string | undefined): "active" | "completed" | number | undefined {
-  if (input === undefined) return undefined;
-  if (input === "active" || input === "completed") return input;
-  const n = Number(input);
-  if (!/^\d+$/.test(input) || n > 100) {
-    throw new ValidationError(`--status must be 'active', 'completed', or an integer 0-100; got "${input}"`);
-  }
-  return n;
-}
-
 export function registerTaskCommand(program: Command): void {
   const task = program.command("task").description("Quire tasks.");
 
@@ -168,11 +156,13 @@ export function registerTaskCommand(program: Command): void {
     .description("List tasks in a project. <project> = OID, slug, or URL.")
     .option("--limit <n>", "Page size; positive integer or 'no' for unlimited.")
     .option("--cursor <token>", "Cursor token from a previous page (Apr 2026 cursor pagination).")
-    .option("--status <status>", LIST_STATUS_HELP)
+    // Filtered server-side before paging, so a page still holds `--limit`
+    // tasks while that many match; the same goes for `task subtasks`.
+    .option("--status <status>", STATUS_HELP)
     .action(async (project: string, cmdOpts: ListOpts) => {
       const root = program.opts<GlobalOpts>();
       const client = createQuireClient({ profile: root.profile });
-      const status = parseListStatus(cmdOpts.status);
+      const status = parseStatus(cmdOpts.status);
       const oid = await client.resolveProjectOid(project);
       const tasks = await client.listTasks(oid, {
         limit: parseLimit(cmdOpts.limit),
@@ -232,9 +222,9 @@ export function registerTaskCommand(program: Command): void {
       printNodes(tree, 0);
     });
 
-  task
-    .command("search <query>")
-    .description("Search tasks by text. Scope with --project, --org, or --folder (one is required).")
+  const search = task
+    .command("search [query]")
+    .description("Search tasks by text and filters, subtasks included. Scope with --project, --org, or --folder (one is required). [query] may be left out when a filter is given: `task search --project <p> --status completed --toggled thisWeek`.")
     .option("--project <id>", "Search within one project.")
     .option("--org <id>", "Search within one organization (no project required).")
     .option("--folder <id>", "Search within one folder OID.")
@@ -242,22 +232,35 @@ export function registerTaskCommand(program: Command): void {
     .option("--assignee <user>", "Filter by assignee (OID, id, or email).")
     .option("--follower <user>", "Filter by follower (OID, id, or email).")
     .option("--tag <tag>", "Filter by tag.")
-    .option("--status <status>", "Filter: 'active' / 'completed' / numeric 0-100.")
+    .option("--status <status>", `${STATUS_HELP} 'completed' and 100 include custom completed statuses.`)
     .option("--priority <priority>", "Filter: low / medium / high / urgent or -1 / 0 / 1 / 2.")
-    .option("--source-ref <key>", "Only tasks whose source ref has this key, such as an app's name.")
+    .option("--source-ref <key>", "Only tasks whose source ref has this key, such as an app's name.");
+  addDateFilterOptions(search)
     .option("--limit <n>", "Page size.")
-    .action(async (query: string, cmdOpts: SearchOpts) => {
+    .action(async (query: string | undefined, cmdOpts: SearchOpts) => {
       const root = program.opts<GlobalOpts>();
       const client = createQuireClient({ profile: root.profile });
-      const params: QuireTaskSearchParams = {
-        text: query,
+      const status = parseStatus(cmdOpts.status);
+      const text = query?.trim();
+      const filters: QuireTaskSearchParams = {
+        ...(text ? { text } : {}),
         ...(cmdOpts.mine ? { mine: true } : {}),
         ...(cmdOpts.assignee ? { assignee: cmdOpts.assignee } : {}),
         ...(cmdOpts.follower ? { follower: cmdOpts.follower } : {}),
         ...(cmdOpts.tag ? { tag: cmdOpts.tag } : {}),
-        ...(cmdOpts.status ? { status: cmdOpts.status } : {}),
+        ...(status !== undefined ? { status } : {}),
         ...(cmdOpts.priority ? { priority: cmdOpts.priority } : {}),
         ...(cmdOpts.sourceRef ? { sourceRef: cmdOpts.sourceRef } : {}),
+        ...dateFilterParams(cmdOpts),
+      };
+      // A search with neither would match every task in the scope.
+      if (Object.keys(filters).length === 0) {
+        throw new ValidationError(
+          "`task search` needs a query or at least one filter, such as --status, --mine, --assignee, --tag or --due.",
+        );
+      }
+      const params: QuireTaskSearchParams = {
+        ...filters,
         ...(cmdOpts.limit ? { limit: parseLimit(cmdOpts.limit) } : {}),
       };
 
@@ -282,11 +285,11 @@ export function registerTaskCommand(program: Command): void {
     .description("List a task's direct subtasks.")
     .option("--limit <n>", "Page size.")
     .option("--cursor <token>", "Cursor from a previous page.")
-    .option("--status <status>", LIST_STATUS_HELP)
+    .option("--status <status>", STATUS_HELP)
     .action(async (id: string, cmdOpts: ListOpts) => {
       const root = program.opts<GlobalOpts>();
       const client = createQuireClient({ profile: root.profile });
-      const status = parseListStatus(cmdOpts.status);
+      const status = parseStatus(cmdOpts.status);
       const oid = await resolveTaskOid(client, id);
       const subs = await client.listSubtasks(oid, {
         limit: parseLimit(cmdOpts.limit),

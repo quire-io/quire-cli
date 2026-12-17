@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **`task search` without a query** — `[query]` may be left out when a filter is given, so `quire task search --project <project> --status completed` lists the completed tasks, subtasks included. A search with neither a query nor a filter is rejected before the request, since it would match every task in the scope; an empty query (`""`) counts as none.
+- **Date filters on `task search` and `quire mine`** — `--created`, `--edited`, `--toggled`, `--start`, `--due`, `--archived` and `--unarchived` take Quire's date filters: a keyword such as `today`, `last7d` or `thisWeek`, an operator such as `ge:2026-12-01T00:00:00Z`, `between:<from>,<to>`, or `isNull` / `isNotNull`. `--status completed --toggled thisWeek` lists what was completed this week. `--help` lists the whole grammar.
+- **`quire mine --status`** — `active`, `completed`, or one status value 0-100, as on `task list`. `completed` and `100` include custom completed statuses. `task search --status` is now checked the same way before the request.
+- **Fix: `quire mine --inbox`, and `--all-orgs` without `--skip-inbox`, failed without a filter.** Quire rejects an Inbox search with no query parameter, so they failed unless `--limit` was given. They now list the Inbox's tasks.
+- **Fix: custom fields in bulk items** — `task bulk-create`, `bulk-subtasks` and `bulk-update` failed the whole batch with `400 Not allowed: customFields` on an item with `customFields`, the shape `task update --custom-field` sends. `@quire-io/api-client` 1.2.13 sends them as top-level keys named after the field, in nested `tasks` too. Items that give custom fields as top-level keys go out as before.
+- Bumps `@quire-io/api-client` to `^1.2.13`.
+
 ## 1.1.11 — 2026-12-16
 
 Follows the Dec 16 2026 server release through `@quire-io/api-client` 1.2.12.

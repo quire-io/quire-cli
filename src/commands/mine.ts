@@ -6,13 +6,16 @@ import type { GlobalOpts } from "../options.js";
 import { TASK_LIST_COLUMNS } from "../output/columns.js";
 import { renderList } from "../output/render.js";
 import { createQuireClient } from "../quire-client.js";
+import { addDateFilterOptions, dateFilterParams, parseStatus, STATUS_HELP } from "../util/search-filters.js";
+import type { DateFilterFlags } from "../util/search-filters.js";
 
-interface MineOpts {
+interface MineOpts extends DateFilterFlags {
   project?: string;
   inbox?: boolean;
   org?: string;
   allOrgs?: boolean;
   skipInbox?: boolean;
+  status?: string;
   limit?: string;
 }
 
@@ -27,7 +30,7 @@ function parseLimit(input: string | undefined): number | "no" | undefined {
 }
 
 export function registerMineCommand(program: Command): void {
-  program
+  const mine = program
     .command("mine")
     .description(
       "List tasks assigned to me. Scope with --project, --inbox, --org, or --all-orgs.",
@@ -40,6 +43,8 @@ export function registerMineCommand(program: Command): void {
       "Fan out across every organization you belong to (includes Inbox; pass --skip-inbox to exclude).",
     )
     .option("--skip-inbox", "With --all-orgs, exclude the private Inbox from the fan-out.")
+    .option("--status <status>", `${STATUS_HELP} 'completed' and 100 include custom completed statuses.`);
+  addDateFilterOptions(mine)
     .option("--limit <n>", "Page size (positive integer or 'no' for unlimited).")
     .action(async (cmdOpts: MineOpts) => {
       const root = program.opts<GlobalOpts>();
@@ -63,6 +68,19 @@ export function registerMineCommand(program: Command): void {
         throw new ValidationError("--skip-inbox only applies with --all-orgs.");
       }
 
+      const status = parseStatus(cmdOpts.status);
+      const filter: QuireMyTasksFilter = {
+        ...(status !== undefined ? { status } : {}),
+        ...dateFilterParams(cmdOpts),
+        ...(cmdOpts.limit ? { limit: parseLimit(cmdOpts.limit) } : {}),
+      };
+      // The Inbox is searched without `mine=true` (getMyTasks leaves it off
+      // there), and Quire rejects a search with no query parameter at all.
+      // `modified=false` is its "no edit-time filter": it matches every task
+      // but keeps the Inbox query from being empty.
+      const searchesInbox = cmdOpts.inbox === true || (cmdOpts.allOrgs === true && cmdOpts.skipInbox !== true);
+      if (searchesInbox && Object.keys(filter).length === 0) filter.modified = false;
+
       const client = createQuireClient({ profile: root.profile });
 
       let scope: QuireMyTasksScope;
@@ -77,10 +95,6 @@ export function registerMineCommand(program: Command): void {
       } else {
         scope = { allOrganizations: true, inbox: cmdOpts.skipInbox !== true };
       }
-
-      const filter: QuireMyTasksFilter = cmdOpts.limit
-        ? { limit: parseLimit(cmdOpts.limit) }
-        : {};
 
       const tasks = await client.getMyTasks(scope, filter);
 

@@ -52,6 +52,7 @@ quire project list
 quire task list <project>
 quire task tree <task-id> --depth full     # recursive subtree view
 quire task search "release notes" --mine
+quire task search --project <project> --status completed --toggled thisWeek
 
 quire task create <project> --name "Ship CLI v1" --due 2026-06-30
 quire task complete <task-id>
