@@ -19,6 +19,18 @@ export interface CreateQuireClientOptions {
   profile?: string;
 }
 
+// A 5th upload or download at once with the same token is a 429 too, and the
+// response doesn't tell it from the rate limit.
+function rateLimitReason(method: string | symbol): string {
+  if (method === "attachTaskFile" || method === "attachCommentFile") {
+    return "Quire API rate limited, or 4 uploads already running";
+  }
+  if (method === "downloadFile") {
+    return "Quire API rate limited, or 4 downloads already running";
+  }
+  return "Quire API rate limited";
+}
+
 /**
  * Wrap every async method on a QuireClient with `withRetryOn429`. A
  * Proxy intercepts each call once and returns a thin retrying shim;
@@ -39,7 +51,7 @@ function wrapWithRetry(client: QuireClient): QuireClient {
           {
             onRetry: (waitSec) => {
               process.stderr.write(
-                `Quire API rate limited; retrying in ${waitSec}s…\n`,
+                `${rateLimitReason(prop)}; retrying in ${waitSec}s…\n`,
               );
             },
           },

@@ -23,6 +23,9 @@ const PROJECT_GET_FIELDS = [
   { label: "Public at", get: (p: { publicAt?: string }) => p.publicAt },
 ];
 
+// Since the Dec 30 2026 server release, anyone else is a 400 and nothing is saved.
+const APPROVAL_USER_HINT = "OID, ID, email, or 'me'; a member of the project or of one of its external teams";
+
 const APPROVAL_CATEGORY_FIELDS = [
   { label: "ID", get: (c: { id: string }) => c.id },
   { label: "Name", get: (c: { name: string }) => c.name },
@@ -210,8 +213,8 @@ export function registerProjectCommand(program: Command): void {
     .description("Add an approval category to a project.")
     .requiredOption("--id <id>", "Caller-supplied id (must pass Quire's isValidId; '' is the implicit Default)")
     .requiredOption("--name <name>", "Category name")
-    .option("--claimer <user>", "Claimer (OID, id, or email); repeat for multiple. Omit for 'anyone'.", append, [] as string[])
-    .option("--approver <user>", "Approver; repeat for multiple. Omit for 'anyone'.", append, [] as string[])
+    .option("--claimer <user>", `Claimer (${APPROVAL_USER_HINT}); repeat for multiple. Omit for 'anyone'.`, append, [] as string[])
+    .option("--approver <user>", `Approver (${APPROVAL_USER_HINT}); repeat for multiple. Omit for 'anyone'.`, append, [] as string[])
     .option("--claimers-admins-only", "Restrict claimers to admins (overrides --claimer)")
     .option("--approvers-admins-only", "Restrict approvers to admins (overrides --approver)")
     .action(async (projectInput: string, cmdOpts: {
@@ -241,8 +244,8 @@ export function registerProjectCommand(program: Command): void {
     .command("update <project> <category-id>")
     .description("Update an approval category. --claimers-anyone / --approvers-anyone resets to 'anyone'.")
     .option("--name <name>", "New name")
-    .option("--claimer <user>", "Replace claimer list; repeat for multiple", append, [] as string[])
-    .option("--approver <user>", "Replace approver list; repeat for multiple", append, [] as string[])
+    .option("--claimer <user>", `Replace claimer list (${APPROVAL_USER_HINT}); repeat for multiple`, append, [] as string[])
+    .option("--approver <user>", `Replace approver list (${APPROVAL_USER_HINT}); repeat for multiple`, append, [] as string[])
     .option("--claimers-admins-only", "Restrict claimers to admins (empty list)")
     .option("--approvers-admins-only", "Restrict approvers to admins (empty list)")
     .option("--claimers-anyone", "Reset claimers to anyone (clears the list)")

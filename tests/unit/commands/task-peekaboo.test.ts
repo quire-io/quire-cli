@@ -112,4 +112,19 @@ describe("task --peekaboo / task peekaboo", () => {
     expect(updateTask).not.toHaveBeenCalled();
     expect(mockedResolveTask).not.toHaveBeenCalled();
   });
+
+  it("the help says that hiding a hidden task changes when it shows again", () => {
+    const program = makeRootProgram();
+    registerTaskCommand(program);
+    const task = program.commands.find((c) => c.name() === "task")!;
+    const update = task.commands.find((c) => c.name() === "update")!;
+    const texts = [
+      task.commands.find((c) => c.name() === "peekaboo")!.description(),
+      update.options.find((o) => o.long === "--peekaboo")!.description,
+    ];
+    for (const text of texts) {
+      expect(text).toContain("On a hidden task, it changes when the task shows again");
+      expect(text).not.toContain("changes nothing");
+    }
+  });
 });

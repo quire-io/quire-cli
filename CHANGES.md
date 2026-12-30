@@ -7,7 +7,16 @@
 - **`quire mine --status`** — `active`, `completed`, or one status value 0-100, as on `task list`. `completed` and `100` include custom completed statuses. `task search --status` is now checked the same way before the request.
 - **Fix: `quire mine --inbox`, and `--all-orgs` without `--skip-inbox`, failed without a filter.** Quire rejects an Inbox search with no query parameter, so they failed unless `--limit` was given. They now list the Inbox's tasks.
 - **Fix: custom fields in bulk items** — `task bulk-create`, `bulk-subtasks` and `bulk-update` failed the whole batch with `400 Not allowed: customFields` on an item with `customFields`, the shape `task update --custom-field` sends. `@quire-io/api-client` 1.2.13 sends them as top-level keys named after the field, in nested `tasks` too. Items that give custom fields as top-level keys go out as before.
-- Bumps `@quire-io/api-client` to `^1.2.13`.
+- **`--peekaboo` and `task peekaboo` on a hidden task** change when it shows again, where Quire used to ignore them; there is no need to `--show` it first. With no value, or no `--days` or `--reshow-at`, it is never. A subtask can't show again before its hidden parent (400). The help says so.
+- **`task attach` and `comment attach` take a file up to 256 MiB**, where the limit was 100 MiB. Quire now takes files over 2 MB (it answered 413), as large as your plan allows, up to 5 GB. The CLI stops at 256 MiB because it holds the whole file in memory, 1 to 1.5 GB at the peak, and an upload must finish within 5 minutes.
+    - An upload cut off by those 5 minutes says so, instead of `fetch failed`.
+    - Quire runs at most 4 uploads and 4 downloads at once per login. The CLI waits and retries another one once, as for the rate limit, and the notice names both causes.
+- **`project approval-category add` / `update`** — `--claimer` and `--approver` take an ID, an email or `me`, as well as an OID. Someone who isn't in the project or one of its external teams is now rejected with 400, and nothing is saved.
+- **What Quire changed on its side** (no CLI change, but the help covers the first two):
+    - `task transfer` and `bulk-transfer` are 403, and move nothing, if a task or a subtask has content that you can't read and that moving would expose or lose.
+    - A subtask of a task shared with an external team belongs to the same team: `task update --partner` with another team is 400, and `task subtask --partner` with the parent's team is accepted.
+    - `null` clears a Date or Duration field in the items of `task bulk-update` (it was 400). A Hyperlink or Email value is cut at 600 characters, and a Text at 65,536.
+- Bumps `@quire-io/api-client` to `^1.2.15`.
 
 ## 1.1.11 — 2026-12-16
 

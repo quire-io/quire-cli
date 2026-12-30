@@ -9,7 +9,7 @@ import { COMMENT_COLUMNS } from "../output/comments.js";
 import { renderList, renderObject } from "../output/render.js";
 import { printTable } from "../output/table.js";
 import { createQuireClient } from "../quire-client.js";
-import { resolveAttachInput } from "../util/attach-input.js";
+import { ATTACH_LIMIT_HELP, explainUploadTimeout, resolveAttachInput } from "../util/attach-input.js";
 import { readBulkItems, readBulkRefs } from "../util/bulk-input.js";
 import { confirmDestructive } from "../util/confirm.js";
 import { withCreator, withCreatorInItems } from "../util/followers.js";
@@ -462,9 +462,9 @@ export function registerTaskCommand(program: Command): void {
     .option("--remove-follower <user>", `Remove follower; repeat for multiple. 'inherit' drops the ones inherited from the parent`, append, [] as string[])
     .option("--add-successor <id>", "Repeat for multiple", append, [] as string[])
     .option("--remove-successor <id>", "Repeat for multiple", append, [] as string[])
-    .option("--partner <team>", `${PARTNER_HELP}. The API can't take a task off its team`)
+    .option("--partner <team>", `${PARTNER_HELP}. The API can't take a task off its team, and a subtask of a team's task stays with that team`)
     .option("--source-ref <json>", `${SOURCE_REF_HELP}. Replaces the whole object, other apps' keys included; 'null' removes it`)
-    .option("--peekaboo [when]", `${PEEKABOO_HELP}. 'false' shows it again, with its hidden ancestors and descendants. Hiding a hidden task changes nothing, its reshow time included`)
+    .option("--peekaboo [when]", `${PEEKABOO_HELP}. 'false' shows it again, with its hidden ancestors and descendants. On a hidden task, it changes when the task shows again; with no value, never`)
     .option("--custom-field <kv>", "key=value; repeat for multiple", append, [] as string[]))
     .action(async (id: string, cmdOpts: {
       name?: string; description?: string; status?: string; priority?: string;
@@ -574,7 +574,7 @@ export function registerTaskCommand(program: Command): void {
 
   task
     .command("transfer <id>")
-    .description("Transfer a task to a different project (cross-project move).")
+    .description("Transfer a task to a different project (cross-project move). Rejected with 403, moving nothing, if the task or a subtask has content you can't read that moving would expose or lose.")
     .requiredOption("--to <project>", "Target project (OID, slug, or URL)")
     .option("--task <id>", "Anchor task within the target project (use with --position)")
     .option("--position <pos>", "'parent', 'before', or 'after' relative to --task")
@@ -631,7 +631,7 @@ export function registerTaskCommand(program: Command): void {
     .command("peekaboo <id>")
     .description(
       "Hide (peekaboo) a task: indefinitely, for --days, or until --reshow-at; --show un-hides it. " +
-        "Hiding a hidden task changes nothing, its reshow time included: --show it first.",
+        "On a hidden task, it changes when the task shows again: never, without --days or --reshow-at. A subtask can't show again before its hidden parent.",
     )
     .option("--days <n>", "Hide it for this many days (1-10000)")
     .option("--reshow-at <when>", "Hide it until then: a date (6 AM that day in your Quire time zone) or an ISO 8601 date and time")
@@ -691,7 +691,7 @@ export function registerTaskCommand(program: Command): void {
 
   task
     .command("attach <id> <file>")
-    .description("Attach a file to a task. <file> = path on disk, or '-' to read bytes from stdin (then --filename is required).")
+    .description(`Attach a file to a task. <file> = path on disk, or '-' to read bytes from stdin (then --filename is required). ${ATTACH_LIMIT_HELP}`)
     .option("--filename <name>", "Server-side filename (defaults to the basename of <file>; required when <file> = '-')")
     .option("--content-type <mime>", "Content-Type header (defaults to extension-based guess; falls back to application/octet-stream)")
     .option("--field <name>", "Upload into this File custom field of the task, by its name, instead of the task's attachments. The file is added to those the field holds.")
@@ -702,7 +702,7 @@ export function registerTaskCommand(program: Command): void {
       const input = await resolveAttachInput(file, cmdOpts);
       const a = await client.attachTaskFile(oid, input.filename, input.bytes, input.contentType, {
         field: cmdOpts.field,
-      });
+      }).catch(explainUploadTimeout);
       renderObject(a, root, { fields: ATTACHMENT_FIELDS, toId: (a) => a.url });
     });
 
@@ -812,7 +812,7 @@ export function registerTaskCommand(program: Command): void {
 
   task
     .command("bulk-transfer <project>")
-    .description("Transfer many tasks from <project> to another project.")
+    .description("Transfer many tasks from <project> to another project. Rejected with 403, moving nothing, if a task or a subtask has content you can't read that moving would expose or lose.")
     .requiredOption("--from-file <file>", "Ref list (one per line) or JSON array (or '-' for stdin)")
     .requiredOption("--to <project>", "Target project (OID, slug, or URL)")
     .option("--task <id>", "Anchor task in the target project")

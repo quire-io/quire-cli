@@ -5,7 +5,7 @@ import type { GlobalOpts } from "../options.js";
 import { COMMENT_COLUMNS, COMMENT_FIELDS } from "../output/comments.js";
 import { renderList, renderObject } from "../output/render.js";
 import { createQuireClient } from "../quire-client.js";
-import { resolveAttachInput } from "../util/attach-input.js";
+import { ATTACH_LIMIT_HELP, explainUploadTimeout, resolveAttachInput } from "../util/attach-input.js";
 import { confirmDestructive } from "../util/confirm.js";
 import { resolveTaskOid } from "../util/task-id.js";
 import { resolveTextInput } from "../util/text-input.js";
@@ -119,14 +119,15 @@ export function registerCommentCommand(program: Command): void {
 
   comment
     .command("attach <oid> <file>")
-    .description("Attach a file to a comment. <file> = path on disk, or '-' to read bytes from stdin (then --filename is required).")
+    .description(`Attach a file to a comment. <file> = path on disk, or '-' to read bytes from stdin (then --filename is required). ${ATTACH_LIMIT_HELP}`)
     .option("--filename <name>", "Server-side filename (defaults to the basename of <file>; required when <file> = '-')")
     .option("--content-type <mime>", "Content-Type header (defaults to extension-based guess; falls back to application/octet-stream)")
     .action(async (oid: string, file: string, cmdOpts: { filename?: string; contentType?: string }) => {
       const root = program.opts<GlobalOpts>();
       const client = createQuireClient({ profile: root.profile });
       const input = await resolveAttachInput(file, cmdOpts);
-      const a = await client.attachCommentFile(oid, input.filename, input.bytes, input.contentType);
+      const a = await client.attachCommentFile(oid, input.filename, input.bytes, input.contentType)
+        .catch(explainUploadTimeout);
       renderObject(a, root, { fields: ATTACHMENT_FIELDS, toId: (a) => a.url });
     });
 

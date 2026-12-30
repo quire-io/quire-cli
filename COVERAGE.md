@@ -143,8 +143,8 @@ Add an approval category to a project.
 |---|---|
 | `--id <id>` | Caller-supplied id (must pass Quire's isValidId; '' is the implicit Default) |
 | `--name <name>` | Category name |
-| `--claimer <user>` | Claimer (OID, id, or email); repeat for multiple. Omit for 'anyone'. |
-| `--approver <user>` | Approver; repeat for multiple. Omit for 'anyone'. |
+| `--claimer <user>` | Claimer (OID, ID, email, or 'me'; a member of the project or of one of its external teams); repeat for multiple. Omit for 'anyone'. |
+| `--approver <user>` | Approver (OID, ID, email, or 'me'; a member of the project or of one of its external teams); repeat for multiple. Omit for 'anyone'. |
 | `--claimers-admins-only` | Restrict claimers to admins (overrides --claimer) |
 | `--approvers-admins-only` | Restrict approvers to admins (overrides --approver) |
 
@@ -155,8 +155,8 @@ Update an approval category. --claimers-anyone / --approvers-anyone resets to 'a
 | Flag | Description |
 |---|---|
 | `--name <name>` | New name |
-| `--claimer <user>` | Replace claimer list; repeat for multiple |
-| `--approver <user>` | Replace approver list; repeat for multiple |
+| `--claimer <user>` | Replace claimer list (OID, ID, email, or 'me'; a member of the project or of one of its external teams); repeat for multiple |
+| `--approver <user>` | Replace approver list (OID, ID, email, or 'me'; a member of the project or of one of its external teams); repeat for multiple |
 | `--claimers-admins-only` | Restrict claimers to admins (empty list) |
 | `--approvers-admins-only` | Restrict approvers to admins (empty list) |
 | `--claimers-anyone` | Reset claimers to anyone (clears the list) |
@@ -371,9 +371,9 @@ Update task fields. Pass any subset of flags.
 | `--remove-follower <user>` | Remove follower; repeat for multiple. 'inherit' drops the ones inherited from the parent |
 | `--add-successor <id>` | Repeat for multiple |
 | `--remove-successor <id>` | Repeat for multiple |
-| `--partner <team>` | Share the task with one of the project's external teams (name or OID). The API can't take a task off its team |
+| `--partner <team>` | Share the task with one of the project's external teams (name or OID). The API can't take a task off its team, and a subtask of a team's task stays with that team |
 | `--source-ref <json>` | JSON object stored with the task: 'text' is the Markdown Quire shows as its source line, and your app's data goes under a key named after it, e.g. '{"text":"From [issue 42](https://…)","github":{"issue":42}}'. '-' for stdin or '@file'. Replaces the whole object, other apps' keys included; 'null' removes it |
-| `--peekaboo [when]` | Hide the task (peekaboo): with no value indefinitely, for a number of days (1-10000), or until a date (6 AM that day in your Quire time zone) or an ISO 8601 date and time. 'false' shows it again, with its hidden ancestors and descendants. Hiding a hidden task changes nothing, its reshow time included |
+| `--peekaboo [when]` | Hide the task (peekaboo): with no value indefinitely, for a number of days (1-10000), or until a date (6 AM that day in your Quire time zone) or an ISO 8601 date and time. 'false' shows it again, with its hidden ancestors and descendants. On a hidden task, it changes when the task shows again; with no value, never |
 | `--custom-field <kv>` | key=value; repeat for multiple |
 | `--recurrence-freq <freq>` | Recurrence: daily \| weekly \| monthly \| yearly |
 | `--recurrence-interval <n>` | Recurrence: positive integer, every N freq-units (default 1) |
@@ -399,7 +399,7 @@ Re-parent a task within the same project.
 
 ### `quire task transfer <id>`
 
-Transfer a task to a different project (cross-project move).
+Transfer a task to a different project (cross-project move). Rejected with 403, moving nothing, if the task or a subtask has content you can't read that moving would expose or lose.
 
 | Flag | Description |
 |---|---|
@@ -422,7 +422,7 @@ Set or clear task start / due dates. Pass 'null' to clear a date.
 
 ### `quire task peekaboo <id>`
 
-Hide (peekaboo) a task: indefinitely, for --days, or until --reshow-at; --show un-hides it. Hiding a hidden task changes nothing, its reshow time included: --show it first.
+Hide (peekaboo) a task: indefinitely, for --days, or until --reshow-at; --show un-hides it. On a hidden task, it changes when the task shows again: never, without --days or --reshow-at. A subtask can't show again before its hidden parent.
 
 | Flag | Description |
 |---|---|
@@ -440,7 +440,7 @@ Restore a deleted task. Requires the task OID — slug/#N forms cannot address d
 
 ### `quire task attach <id> <file>`
 
-Attach a file to a task. <file> = path on disk, or '-' to read bytes from stdin (then --filename is required).
+Attach a file to a task. <file> = path on disk, or '-' to read bytes from stdin (then --filename is required). Up to 256 MiB, or less if your plan's file limit is lower, and the upload must finish within 5 minutes.
 
 | Flag | Description |
 |---|---|
@@ -498,7 +498,7 @@ Re-parent many tasks within the same project.
 
 ### `quire task bulk-transfer <project>`
 
-Transfer many tasks from <project> to another project.
+Transfer many tasks from <project> to another project. Rejected with 403, moving nothing, if a task or a subtask has content you can't read that moving would expose or lose.
 
 | Flag | Description |
 |---|---|
@@ -778,7 +778,7 @@ Remove your reactions from a task or chat comment. <emoji> = the emoji itself or
 
 ### `quire comment attach <oid> <file>`
 
-Attach a file to a comment. <file> = path on disk, or '-' to read bytes from stdin (then --filename is required).
+Attach a file to a comment. <file> = path on disk, or '-' to read bytes from stdin (then --filename is required). Up to 256 MiB, or less if your plan's file limit is lower, and the upload must finish within 5 minutes.
 
 | Flag | Description |
 |---|---|

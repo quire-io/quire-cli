@@ -9,11 +9,9 @@
  * the wrapped function can be a single GET, a single write, or a
  * multi-step action; either way replaying it is safe.
  *
- * Implementation note: the api-client throws a plain `Error` for 4xx
- * responses, encoding the retry-after value into the message text. We
- * detect 429s by message-prefix and parse the wait value out. If the
- * api-client ever exposes a typed `QuireRateLimitedError` we'd switch
- * to that — but for now message-matching is the only API surface.
+ * Implementation note: we detect 429s by message-prefix and parse the
+ * wait value out of the text. Since 1.2.14 the api-client's
+ * `QuireApiError` also carries them as `status` and `retryAfter`.
  */
 import { CliError, ExitCode } from "../errors.js";
 

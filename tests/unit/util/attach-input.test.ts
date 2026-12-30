@@ -1,10 +1,10 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { resolveAttachInput } from "../../../src/util/attach-input.js";
+import { ATTACH_LIMIT_HELP, explainUploadTimeout, resolveAttachInput } from "../../../src/util/attach-input.js";
 
 describe("resolveAttachInput", () => {
   let dir: string;
@@ -86,5 +86,46 @@ describe("resolveAttachInput", () => {
 
   it("requires --filename when reading from stdin", async () => {
     await expect(resolveAttachInput("-")).rejects.toThrow(/--filename is required/);
+  });
+
+  it("rejects a file over 256 MiB before reading it, and the help names the limit", async () => {
+    const path = join(dir, "video.bin");
+    writeFileSync(path, "");
+    truncateSync(path, 256 * 1024 * 1024 + 1); // sparse
+    await expect(resolveAttachInput(path)).rejects.toMatchObject({
+      name: "ValidationError",
+      message: expect.stringMatching(/cap: 256\.0 MiB/),
+    });
+    expect(ATTACH_LIMIT_HELP).toContain("256 MiB");
+  });
+
+  it("takes a file over the former 100 MiB cap", async () => {
+    const path = join(dir, "video.bin");
+    writeFileSync(path, "");
+    truncateSync(path, 100 * 1024 * 1024 + 1);
+    const r = await resolveAttachInput(path);
+    expect(r.bytes.byteLength).toBe(100 * 1024 * 1024 + 1);
+  });
+});
+
+describe("explainUploadTimeout", () => {
+  it("words fetch's 5-minute timeout", () => {
+    const err = new TypeError("fetch failed", { cause: { code: "UND_ERR_HEADERS_TIMEOUT" } });
+    expect(() => explainUploadTimeout(err)).toThrow(/didn't finish within 5 minutes/);
+  });
+
+  it("rethrows any other error as is", () => {
+    for (const err of [
+      new TypeError("fetch failed", { cause: { code: "ECONNRESET" } }),
+      new Error("Quire API error 413 (content too large)"),
+    ]) {
+      let thrown: unknown;
+      try {
+        explainUploadTimeout(err);
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown).toBe(err);
+    }
   });
 });

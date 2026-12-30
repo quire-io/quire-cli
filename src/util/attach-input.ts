@@ -1,12 +1,21 @@
 import { basename } from "node:path";
 
-import { ValidationError } from "../errors.js";
+import { CliError, ValidationError } from "../errors.js";
 import { readBytesWithLimit } from "./read-sized.js";
 
-// Cap attachments at 100 MiB. The Quire server enforces its own ceiling
-// further down the stack; this is a sanity check so an accidental
-// `attach <id> /var/log/system.log` fails fast instead of OOMing the CLI.
-const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024;
+// Cap attachments at 256 MiB. Quire takes a file as large as the plan allows,
+// up to 5 GB (Dec 30 2026 server release), but the CLI can't send one safely:
+// - The whole file is in memory, and `fetch` copies it: 256 MiB peaks at about
+//   1 GB (1.4 GB from stdin), and 2 GiB fails in the socket write on macOS.
+// - Node's `fetch` drops an upload with no response after 5 minutes, and only
+//   the `undici` package can raise that. 256 MiB in 5 minutes takes 7 Mbit/s;
+//   `explainUploadTimeout` words the failure on a slower connection.
+// It also makes an accidental `attach <id> /var/log/system.log` fail fast.
+const MAX_ATTACHMENT_BYTES = 256 * 1024 * 1024;
+
+/** For the help of the attach commands. */
+export const ATTACH_LIMIT_HELP =
+  "Up to 256 MiB, or less if your plan's file limit is lower, and the upload must finish within 5 minutes.";
 
 const CONTENT_TYPE_BY_EXT: Readonly<Record<string, string>> = {
   ".bmp": "image/bmp",
@@ -91,6 +100,20 @@ function validateFilename(filename: string): void {
       `Attachment filename contains a disallowed character "${display}" — got "${filename}".`,
     );
   }
+}
+
+/**
+ * `.catch()` handler of an upload: `fetch` rejects with a bare "fetch failed"
+ * when its 5 minutes are up. Any other error is rethrown as is.
+ */
+export function explainUploadTimeout(err: unknown): never {
+  const cause = err instanceof Error ? (err.cause as { code?: unknown } | undefined) : undefined;
+  if (cause?.code === "UND_ERR_HEADERS_TIMEOUT") {
+    throw new CliError(
+      "The upload didn't finish within 5 minutes, the most the CLI can wait. Try a faster connection or a smaller file, or attach it in the Quire app.",
+    );
+  }
+  throw err;
 }
 
 function guessContentType(filename: string): string {

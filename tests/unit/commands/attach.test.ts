@@ -117,4 +117,21 @@ describe("attach commands", () => {
       { field: "Signed Contracts" },
     );
   });
+
+  it("both attach commands word an upload that fetch timed out", async () => {
+    const file = join(dir, "big.bin");
+    writeFileSync(file, "x");
+    captureStdout();
+    const timedOut = new TypeError("fetch failed", { cause: { code: "UND_ERR_HEADERS_TIMEOUT" } });
+    attachTaskFile.mockRejectedValue(timedOut);
+    attachCommentFile.mockRejectedValue(timedOut);
+    const program = makeRootProgram();
+    registerTaskCommand(program);
+    registerCommentCommand(program);
+    for (const kind of ["task", "comment"]) {
+      await expect(program.parseAsync(["node", "test", kind, "attach", "x", file])).rejects.toThrow(
+        /didn't finish within 5 minutes/,
+      );
+    }
+  });
 });
