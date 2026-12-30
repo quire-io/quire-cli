@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.1.12 — 2026-12-30
+
+Follows the Dec 30 2026 server release through `@quire-io/api-client` 1.2.15, and adds search filters.
 
 - **`task search` without a query** — `[query]` may be left out when a filter is given, so `quire task search --project <project> --status completed` lists the completed tasks, subtasks included. A search with neither a query nor a filter is rejected before the request, since it would match every task in the scope; an empty query (`""`) counts as none.
 - **Date filters on `task search` and `quire mine`** — `--created`, `--edited`, `--toggled`, `--start`, `--due`, `--archived` and `--unarchived` take Quire's date filters: a keyword such as `today`, `last7d` or `thisWeek`, an operator such as `ge:2026-12-01T00:00:00Z`, `between:<from>,<to>`, or `isNull` / `isNotNull`. `--status completed --toggled thisWeek` lists what was completed this week. `--help` lists the whole grammar.
